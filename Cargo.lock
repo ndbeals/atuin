@@ -6783,7 +6783,7 @@ dependencies = [
 [[package]]
 name = "smolqlite"
 version = "0.1.0"
-source = "git+https://github.com/atuinsh/smolqlite?rev=b4d03ab0d213de1a1ee406fbf151d0adea001baf#b4d03ab0d213de1a1ee406fbf151d0adea001baf"
+source = "git+https://github.com/atuinsh/smolqlite?rev=b9ba6372628056df233a121d5f1d2bb64c4873db#b9ba6372628056df233a121d5f1d2bb64c4873db"
 dependencies = [
  "cc",
  "glob",

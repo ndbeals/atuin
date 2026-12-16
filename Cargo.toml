@@ -163,7 +163,7 @@ sha2 = "0.10"
 shellexpand = "3"
 shlex = "2"
 # Packs threads.db message content into zstd chunks. Not on crates.io yet, so pinned to a commit.
-smolqlite = { version = "0.1.0", git = "https://github.com/atuinsh/smolqlite", rev = "b4d03ab0d213de1a1ee406fbf151d0adea001baf" }
+smolqlite = { version = "0.1.0", git = "https://github.com/atuinsh/smolqlite", rev = "b9ba6372628056df233a121d5f1d2bb64c4873db" }
 sql-builder = "3"
 sqlx = { version = "0.9", features = ["runtime-tokio", "uuid"] }
 strsim = "0.11"
