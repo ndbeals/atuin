@@ -8,6 +8,8 @@
 {
   lib,
   stdenv,
+  gcc16Stdenv,
+  llvmPackages_23,
   installShellFiles,
   craneLib,
   libiconv,
@@ -15,6 +17,9 @@
   openssl,
 }:
 let
+  # smolqlite is C++26, which nixpkgs' default compilers don't support yet.
+  cxxStdenv = if stdenv.hostPlatform.isDarwin then llvmPackages_23.libcxxStdenv else gcc16Stdenv;
+
   # Shared by the dependency-only build and the final build, so the cached
   # dependency artifacts match what the final build expects.
   commonArgs = {
@@ -22,6 +27,8 @@ let
     version = (lib.importTOML ./Cargo.toml).workspace.package.version;
 
     src = lib.cleanSource ./.;
+
+    stdenv = _: cxxStdenv;
 
     nativeBuildInputs = [
       installShellFiles
@@ -58,7 +65,7 @@ craneLib.buildPackage (
         patchelf --add-rpath ${
           lib.makeLibraryPath [
             openssl
-            stdenv.cc.cc.lib
+            cxxStdenv.cc.cc.lib
           ]
         } $out/bin/atuin
       ''
