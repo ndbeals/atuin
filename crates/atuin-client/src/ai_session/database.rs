@@ -35,7 +35,7 @@ mod watermark;
 
 pub use heads::{Analysis, FastForward, Head};
 use id_key::IdKey;
-use pack::Packer;
+use maintainer::Maintainer;
 use search::Reader;
 pub use watermark::{Generation, Watermark};
 use write::{Interned, Writer};
@@ -58,8 +58,6 @@ const SNIPPET_TOKENS: usize = 32;
 /// sidecar at exactly this version.
 const SCHEMA_VERSION: i64 = 14;
 
-/// The newest schema with `content_z`. SQL can't inflate the column, so
-/// [`AiSessionDatabase::inflate_legacy_content`] does it before migration 14 drops the column.
 const LEGACY_CONTENT_SCHEMA: i64 = 13;
 
 /// How much more a title match weighs than a body match in bm25.
@@ -204,7 +202,7 @@ macro_rules! no_group_columns {
 }
 
 // After the macros, which they use.
-mod pack;
+mod maintainer;
 mod query;
 mod search;
 mod write;
@@ -223,9 +221,7 @@ pub struct AiSessionDatabase {
     /// Fast read-only `rusqlite` reader pool for full-text search and batched lookups (see
     /// [`mod@search`]).
     reader: Reader,
-    /// Packs message content into smolqlite chunks while the sidecar is open to write (see
-    /// [`mod@pack`]). Shared by clones, and stopped when the last one drops.
-    _packer: Option<Arc<Packer>>,
+    _maintainer: Option<Arc<Maintainer>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -534,7 +530,7 @@ impl AiSessionDatabase {
             err => err,
         })?;
         Ok(Self {
-            _packer: Some(Arc::new(Packer::spawn(writer))),
+            _maintainer: Some(Arc::new(Maintainer::spawn(&writer))),
             ..db
         })
     }
@@ -578,7 +574,7 @@ impl AiSessionDatabase {
             reader,
             local_projection: Arc::default(),
             reprojection: Arc::default(),
-            _packer: None,
+            _maintainer: None,
         }
     }
 
@@ -2273,9 +2269,10 @@ mod tests {
     use jiff::Timestamp;
     use rstest::{fixture, rstest};
 
+    use super::maintainer::{Job, Space};
     use super::{
         AiSessionDatabase, Appended, AtuinSessionId, DbError, IdKey, Interned, PAGE_SIZE,
-        PreparedMessage, QueryTerms, SCHEMA_VERSION, TitleSource, Uuid, WAL_CHECKPOINT_BYTES, pack,
+        PreparedMessage, QueryTerms, SCHEMA_VERSION, TitleSource, Uuid, WAL_CHECKPOINT_BYTES,
         prefix_successor,
     };
     use crate::ai_session::{
@@ -2535,22 +2532,20 @@ mod tests {
     }
 
     impl AiSessionDatabase {
-        /// Pack every message into smolqlite chunks now, as [`Packer`] does once a session has
-        /// been idle for an hour.
         async fn pack_all(&self) {
             self.write(|conn| {
                 conn.execute_batch(
                     "UPDATE _smolqlite_config SET options = json_set(options, \
                      '$.tiers[0].idle_time_ms', 0)",
                 )?;
-                // smolqlite learns how old rows are from its own calls, so the first packs none.
-                for _ in 0..2 {
-                    conn.query_row("SELECT smolqlite_service(1000)", [], |_| Ok(()))?;
-                }
                 Ok(())
             })
             .await
             .unwrap();
+            // smolqlite learns how old rows are from its own calls, so the first packs none.
+            for _ in 0..2 {
+                Job::Pack.run(self.writer.as_ref().unwrap()).await.unwrap();
+            }
             let inline: i64 =
                 db::query_scalar("SELECT count(*) FROM messages WHERE content_inline IS NOT x''")
                     .fetch_one(self.db.pool())
@@ -2560,8 +2555,6 @@ mod tests {
         }
     }
 
-    /// Packing empties rows in place, and the packer's measure counts the space that leaves
-    /// inside `messages` as well as the free pages, for a `VACUUM` to give back.
     #[rstest]
     #[tokio::test]
     async fn the_space_packing_frees_is_measured_for_vacuum() {
@@ -2582,7 +2575,7 @@ mod tests {
                 if vacuum {
                     conn.execute_batch("VACUUM")?;
                 }
-                pack::Space::measure(conn)
+                Space::measure(conn)
             })
         };
         let packed = measure(false).await.unwrap();
@@ -2594,8 +2587,6 @@ mod tests {
         assert!(vacuumed.reclaimable.as_u64() < reclaimable / 10, "{vacuumed:?}");
     }
 
-    /// Messages read back the same from smolqlite chunks as they were written, through every
-    /// reader of message content.
     #[rstest]
     #[tokio::test]
     async fn packed_messages_read_back_as_written(#[values(false, true)] packed: bool) {

@@ -40,8 +40,6 @@ const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 /// Prepared statements kept per connection: more than the write path has.
 const STATEMENT_CACHE: usize = 64;
 
-/// Legacy rows [`AiSessionDatabase::inflate_legacy_content`] rewrites per transaction: a few MiB of
-/// content, so the WAL stays small and an interrupted upgrade keeps most of its work.
 const INFLATE_BATCH_ROWS: i64 = 4096;
 
 /// The sidecar's writing connection, shared by clones. Writes take turns on it.
@@ -235,12 +233,6 @@ pub struct NewRow {
 }
 
 impl AiSessionDatabase {
-    /// Inflate the content that builds before migration 14 compressed one row at a time into
-    /// `content_z`, back into `content`, so that migration 14 can drop the column and hand `content`
-    /// to smolqlite. Does nothing on a sidecar without the column.
-    ///
-    /// Each batch of rows commits on its own and leaves the sidecar as schema 13 reads it, so a
-    /// reader beside it never sees a half-converted row, and an interrupted run resumes.
     pub(super) async fn inflate_legacy_content(&self) -> Result<(), DbError> {
         self.write(Self::inflate_legacy_content_sync).await
     }
