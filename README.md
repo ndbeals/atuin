@@ -32,8 +32,8 @@ Filter by directory, host or exit code, and see how long each command took.
 you left off. You can search messages and tool calls across coding agents,
 or start in Claude Code and continue in Codex.
 
-Use either feature or both. Atuin stores your history locally in SQLite.
-Both work offline without an account. Sync is optional and end-to-end encrypted.
+Atuin stores shell history and Threads locally in SQLite. Both work offline
+without an account. Sync is optional and end-to-end encrypted.
 
 # Quick Start
 
@@ -45,6 +45,12 @@ The installer runs `atuin setup`. Choose what to record and whether to import
 existing history. If you enable shell history, **restart your shell**.
 
 ## History
+
+Alongside each command, Atuin records the time it ran, how long it took, its
+exit code, working directory, hostname, username and terminal session ID.
+When available, it records the shell, who wrote the command (a person or an
+agent) and their stated reason for running it. You can also
+[save command output](https://docs.atuin.sh/latest/guide/output-capture/).
 
 Press <kbd>Ctrl</kbd>+<kbd>R</kbd> and type part of a command. Press
 <kbd>Tab</kbd> to edit the selected command or <kbd>Enter</kbd> to run it.
@@ -72,6 +78,11 @@ Atuin supports
 
 ## Threads
 
+Atuin Threads gives coding agents a searchable memory across sessions. With
+Atuin’s MCP server connected, you can ask Claude Code why you ruled out a fix
+or which tests passed in a previous Codex session. It can look up the original
+messages, tool calls and results without leaving your current conversation.
+
 Run `atuin resume` and select a conversation. To switch agents, choose
 **Continue in** and pick the destination. For example, you can
 [continue a Claude Code session in Codex](https://atuin.sh/resources/claude-code-to-codex/)
@@ -89,17 +100,6 @@ To search messages and tool calls for an error:
 ```bash
 atuin threads search 'connection refused'
 ```
-
-> [!TIP]
->
-> AI functionality is completely opt-in: `atuin setup` will ask you if you want
-> threads support, or, if you want your binary to have zero AI features,
-> disable the `ai` feature flag during compilation:
->
-> ```bash
-> cargo install atuin --locked --no-default-features \
->   --features client,sync,check-update,daemon,pty-proxy
-> ```
 
 Supported harnesses are
 [<img src="assets/icons/claude-code.svg" height="16" align="absmiddle" alt=""> Claude Code](https://claude.com/product/claude-code),
