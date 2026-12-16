@@ -28,9 +28,9 @@
 **Shell history:** Press <kbd>Ctrl</kbd>+<kbd>R</kbd> to search past commands.
 Filter by directory, host or exit code, and see how long each command took.
 
-**Atuin Threads:** Run `atuin resume` to find a conversation and pick up where
-you left off. You can search messages and tool calls across coding agents,
-or start in Claude Code and continue in Codex.
+**Atuin Threads:** You and your coding agents can search the same session
+history. Run `atuin resume` to pick up where you left off, or ask your agent
+to look up past work through Atuin’s MCP server.
 
 Atuin stores shell history and Threads locally in SQLite. Both work offline
 without an account. Sync is optional and end-to-end encrypted.
@@ -78,15 +78,17 @@ Atuin supports
 
 ## Threads
 
-Atuin Threads gives coding agents a searchable memory across sessions. With
-Atuin’s MCP server connected, you can ask Claude Code why you ruled out a fix
-or which tests passed in a previous Codex session. It can look up the original
-messages, tool calls and results without leaving your current conversation.
+Atuin Threads keeps a searchable history of prompts, replies and tool calls
+across Claude Code, Codex, OpenCode and other coding agents.
 
-Run `atuin resume` and select a conversation. To switch agents, choose
-**Continue in** and pick the destination. For example, you can
-[continue a Claude Code session in Codex](https://atuin.sh/resources/claude-code-to-codex/)
-without changing the original Claude Code session.
+Run `atuin resume` to find a conversation and reopen it. To switch agents,
+choose **Continue in**. You can [continue a Claude Code session in Codex](https://atuin.sh/resources/claude-code-to-codex/)
+without changing the original conversation.
+
+Your agents can use that same history as memory across sessions. With
+[Atuin’s MCP server](https://docs.atuin.sh/latest/ai/mcp/) connected, you can
+ask Claude Code which tests passed in Codex last week. Claude can look up the
+recorded test results without you having to find and paste them into chat.
 
 <p align="center">
   <picture>
@@ -117,9 +119,8 @@ or host your own sync server. In both cases, sync is end-to-end encrypted.
 
 ## MCP
 
-If you enable Atuin’s [MCP server](https://docs.atuin.sh/latest/ai/mcp/),
-connected agents can search your shell history, saved command output and
-conversations captured from other agents.
+Agents connected to Atuin over MCP can also search your shell history and
+saved command output.
 
 See the [documentation](https://docs.atuin.sh/) or ask for help in the
 [community](#community).
