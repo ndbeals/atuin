@@ -92,7 +92,7 @@ steps:
     agents: *linux-large
     timeout_in_minutes: 45
     env:
-      CARGO_TOOLS: nextest
+      CARGO_TOOLS: nextest llvm
     command:
       - *restore
       - *toolchain
@@ -136,7 +136,7 @@ steps:
     agents: *linux-large
     timeout_in_minutes: 45
     env:
-      CARGO_TOOLS: nextest
+      CARGO_TOOLS: nextest llvm
       TEST_TMPDIR: /dev/shm
     command:
       - *restore
@@ -216,7 +216,7 @@ steps:
     env:
       <<: *test-engine
       # pnpm: --all-features builds atuin's agent plugin.
-      CARGO_TOOLS: nextest bktec pnpm
+      CARGO_TOOLS: nextest bktec pnpm llvm
       BREW_PACKAGES: "bash fish"
       ATUIN_E2E_REQUIRE_SHELLS: "1"
     command:
@@ -251,6 +251,8 @@ steps:
     key: check
     agents: *linux-large
     timeout_in_minutes: 45
+    env:
+      CARGO_TOOLS: llvm
     command:
       - *restore
       - *toolchain
@@ -269,6 +271,8 @@ steps:
     if: build.pull_request.id == null
     agents: *macos
     timeout_in_minutes: 45
+    env:
+      CARGO_TOOLS: llvm
     command:
       - *restore-macos
       - *toolchain
@@ -295,7 +299,7 @@ steps:
       # rust-toolchain.toml pins the dev toolchain; override it explicitly.
       RUST_TOOLCHAIN: "1.95.0"
       # --all-features builds atuin's agent plugin, which takes pnpm.
-      CARGO_TOOLS: pnpm
+      CARGO_TOOLS: pnpm llvm
     command:
       - *restore
       - *toolchain
@@ -312,7 +316,7 @@ steps:
     env:
       RUST_COMPONENTS: clippy
       # --all-features builds atuin's agent plugin, which takes pnpm.
-      CARGO_TOOLS: pnpm
+      CARGO_TOOLS: pnpm llvm
       # --all-features enables vendored-tls, which compiles OpenSSL from
       # source; linting can use the system libssl instead.
       OPENSSL_NO_VENDOR: "1"
@@ -331,6 +335,7 @@ steps:
     key: docs
     timeout_in_minutes: 45
     env:
+      CARGO_TOOLS: llvm
       RUSTDOCFLAGS: "-D warnings"
     command:
       - *restore
@@ -393,6 +398,8 @@ steps:
     if: *non-pr
     agents: *linux-large
     timeout_in_minutes: 45
+    env:
+      CARGO_TOOLS: llvm
     command:
       - *restore
       - *toolchain
@@ -425,7 +432,7 @@ steps:
     timeout_in_minutes: 60
     env:
       <<: *test-engine
-      CARGO_TOOLS: nextest bktec
+      CARGO_TOOLS: nextest bktec llvm
       NEXTEST_COMMAND: cargo nextest run -p atuin-daemon --test nightly --run-ignored all
       BUILDKITE_TEST_ENGINE_SELECTOR_FILE: test-results/selectors.txt
     command:

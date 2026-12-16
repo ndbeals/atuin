@@ -6,7 +6,8 @@
 #                    "none" for steps that only run prebuilt tests
 #   RUST_COMPONENTS  extra rustup components, e.g. "clippy"
 #   CARGO_TOOLS      prebuilt tools to install: "nextest", "deny", "bktec",
-#                    and "pnpm" (with Node) for a build with --all-features
+#                    "llvm" for a build with the ai feature, and "pnpm" (with
+#                    Node) for a build with --all-features
 #   APT_PACKAGES     extra apt packages on Linux (libssl-dev + pkg-config always)
 #   BREW_PACKAGES    Homebrew packages on macOS
 #
@@ -35,6 +36,10 @@ NODE_MACOS_SHA256=ff6e17d4874b76d272212b908cc020d6e815fba5a6c7eaaa06add725840307
 NODE_WINDOWS_SHA256=e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f
 # The pnpm of mono's CI image (ci/containers/Dockerfile).
 PNPM_VERSION=12.6.0
+# smolqlite is C++26. Its build.rs looks for this version of LLVM where apt and
+# Homebrew install it.
+LLVM_VERSION=23
+LLVM_APT_KEY_SHA256=8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d
 
 echo "--- :rust: Toolchain"
 export CARGO_HOME="$HOME/.cargo" RUSTUP_HOME="$HOME/.rustup"
@@ -125,6 +130,22 @@ for tool in ${CARGO_TOOLS:-}; do
         export PATH="$node_dir/bin:$PATH"
       fi
       npm install --global --no-fund --no-audit "pnpm@${PNPM_VERSION}"
+      ;;
+    llvm)
+      case "$(uname -s)" in
+        Linux)
+          add_apt_source llvm https://apt.llvm.org/llvm-snapshot.gpg.key "$LLVM_APT_KEY_SHA256" \
+            "https://apt.llvm.org/@codename@/ llvm-toolchain-@codename@-$LLVM_VERSION main"
+          apt_install "clang-$LLVM_VERSION" "libc++-$LLVM_VERSION-dev" "libc++abi-$LLVM_VERSION-dev"
+          ;;
+        Darwin)
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install "llvm@$LLVM_VERSION"
+          ;;
+        *)
+          echo "No LLVM install for $(uname -s)"
+          return 1
+          ;;
+      esac
       ;;
     *)
       echo "Unknown CARGO_TOOLS entry: $tool"

@@ -88,6 +88,19 @@ apt_install() {
   $apt_get install $missing
 }
 
+# Adds an apt repository (Linux only). `@codename@` in <source> becomes the
+# codename of the running Ubuntu release.
+add_apt_source() { # <name> <key url> <key sha256> <source>
+  local sudo="" codename
+  [ "$(id -u)" -eq 0 ] || sudo=sudo
+  # shellcheck disable=SC1091
+  codename=$(. /etc/os-release && echo "$VERSION_CODENAME") || return
+  fetch_verified "$2" "$3" "/tmp/$1.asc" || return
+  $sudo install -D -m 644 "/tmp/$1.asc" "/etc/apt/keyrings/$1.asc" || return
+  echo "deb [signed-by=/etc/apt/keyrings/$1.asc] ${4//@codename@/$codename}" |
+    $sudo tee "/etc/apt/sources.list.d/$1.list" >/dev/null
+}
+
 # bktec uploads test results to Test Engine, for splitting later builds'
 # tests by timing, from main builds only: those are the timings to plan
 # with, and the suite's OIDC policy only lets main builds upload anyway.
