@@ -36,9 +36,28 @@
     Expand-Archive $zip "$env:RUNNER_TEMP\wix\bin"
     "WIX=$env:RUNNER_TEMP\wix\" >> $env:GITHUB_ENV
     "$env:RUNNER_TEMP\wix\bin" >> $env:GITHUB_PATH
-# Luau is C++, and musl-tools has no musl g++.
+# smolqlite is C++26, and its build.rs looks for this LLVM where apt and Homebrew
+# install it. The musl builds compile it with the GCC 16 installed below.
+- name: Install LLVM 23 (Linux)
+  if: contains(join(matrix.targets, ','), 'linux-gnu')
+  shell: bash
+  run: |
+    sudo curl -fsSLo /etc/apt/keyrings/apt.llvm.org.asc https://apt.llvm.org/llvm-snapshot.gpg.key
+    echo "8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d  /etc/apt/keyrings/apt.llvm.org.asc" | sha256sum -c -
+    codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
+    echo "deb [signed-by=/etc/apt/keyrings/apt.llvm.org.asc] https://apt.llvm.org/$codename/ llvm-toolchain-$codename-23 main" |
+      sudo tee /etc/apt/sources.list.d/llvm.list
+    sudo apt-get update
+    sudo apt-get install -y --no-install-recommends clang-23 libc++-23-dev libc++abi-23-dev
+- name: Install LLVM 23 (macOS)
+  if: runner.os == 'macOS'
+  shell: bash
+  run: brew install llvm@23
+# Luau and smolqlite are C++, and musl-tools has no musl g++.
 # Install a native musl toolchain and link with it.
 # Linking with it takes libstdc++ from musl, not from the host's glibc.
+# GCC 16's std::format needs libgcc, which Rust's musl targets don't link. dist
+# adds its own flags to this RUSTFLAGS.
 - name: Install musl C++ toolchain
   if: contains(join(matrix.targets, ','), 'musl')
   shell: bash
@@ -53,3 +72,4 @@
     tar -xJf "$RUNNER_TEMP/musl.tar.xz" -C "$RUNNER_TEMP"
     echo "$RUNNER_TEMP/$arch-linux-musl/bin" >> "$GITHUB_PATH"
     echo "CARGO_TARGET_${arch^^}_UNKNOWN_LINUX_MUSL_LINKER=$arch-linux-musl-gcc" >> "$GITHUB_ENV"
+    echo "RUSTFLAGS=-Clink-arg=-lgcc" >> "$GITHUB_ENV"
